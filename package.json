@@ -1,0 +1,49 @@
+{
+  "name": "slowed-and-reverb",
+  "version": "1.0.0",
+  "description": "Slowed & Reverb Studio - Audio effects processor",
+  "main": "main.js",
+  "scripts": {
+    "start": "concurrently \"npm run tailwind:watch\" \"electron .\"",
+    "tailwind:watch": "tailwindcss -i ./renderer/input.css -o ./renderer/styles.css --watch",
+    "tailwind:build": "tailwindcss -i ./renderer/input.css -o ./renderer/styles.css --minify",
+    "build": "npm run tailwind:build && electron-builder --win",
+    "build:all": "npm run tailwind:build && electron-builder --win --mac"
+  },
+  "build": {
+    "appId": "com.studio.slowed-reverb",
+    "productName": "Slowed & Reverb Studio",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "assets/**/*",
+      "node_modules/**/*"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "lamejs": "^1.2.1",
+    "wavesurfer.js": "^7.9.4"
+  },
+  "devDependencies": {
+    "electron": "^36.3.1",
+    "@tailwindcss/cli": "^4.3.0",
+    "concurrently": "^9.2.1",
+    "electron-builder": "^25.1.8",
+    "tailwindcss": "^4.3.0"
+  }
+}

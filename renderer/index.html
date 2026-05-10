@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Slowed & Reverb Studio</title>
+  <link rel="stylesheet" href="styles.css?v=2">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+</head>
+<body class="font-sans bg-bg-primary text-sky-100 overflow-hidden h-screen select-none">
+  <!-- Custom titlebar -->
+  <div id="titlebar" class="flex justify-between items-center h-9 bg-bg-secondary border-b border-accent/15 drag-region px-2">
+    <div id="titlebar-drag" class="flex items-center gap-2">
+      <div id="app-icon" class="text-accent text-lg flex">
+        <span class="material-icons-round">music_note</span>
+      </div>
+      <span id="app-title" class="text-xs font-semibold text-sky-300 tracking-wide">Slowed & Reverb Studio</span>
+    </div>
+    <div id="titlebar-controls" class="flex gap-0.5 no-drag-region">
+      <button id="btn-minimize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors" onclick="window.electronAPI.minimizeWindow()">
+        <span class="material-icons-round text-base">remove</span>
+      </button>
+      <button id="btn-maximize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors" onclick="window.electronAPI.maximizeWindow()">
+        <span class="material-icons-round text-base">crop_square</span>
+      </button>
+      <button id="btn-close" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-rose-600 hover:text-white transition-colors" onclick="window.electronAPI.closeWindow()">
+        <span class="material-icons-round text-base">close</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="app-container" class="flex h-[calc(100vh-36px)] [&.has-player]:h-[calc(100vh-36px-64px)]">
+    <!-- Left sidebar - file list -->
+    <aside id="sidebar" class="w-[280px] min-w-[280px] bg-bg-secondary border-r border-accent/15 flex flex-col overflow-hidden">
+      <div id="sidebar-header" class="flex gap-1 p-2.5 border-b border-accent/15 flex-wrap">
+        <button id="btn-add-files" class="btn-sidebar">
+          <span class="material-icons-round text-base">add</span> Ajouter
+        </button>
+        <button id="btn-clear-files" class="btn-sidebar hover:!border-rose-600 hover:!text-rose-400">
+          <span class="material-icons-round text-base">delete_sweep</span> Vider
+        </button>
+        <button id="btn-download-all" class="btn-sidebar !bg-accent-dark !text-white !border-accent hover:!bg-accent" style="display:none;">
+          <span class="material-icons-round text-base">download</span> Tout
+        </button>
+      </div>
+      <div id="file-list" class="flex-1 overflow-y-auto p-1.5">
+        <div id="drop-zone-sidebar" class="flex flex-col items-center justify-center h-full text-sky-400/50 text-center gap-2">
+          <span class="material-icons-round text-[40px] opacity-30">audio_file</span>
+          <p class="text-xs">Glissez vos fichiers audio ici</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main content area -->
+    <main id="main-content" class="flex-1 overflow-y-auto p-6 md:p-8 relative">
+      <!-- Drop zone / Welcome screen -->
+      <div id="welcome-screen" class="flex items-center justify-center h-full">
+        <div id="drop-zone-main" class="flex flex-col items-center justify-center p-16 md:p-20 border-2 border-dashed border-accent/40 rounded-3xl bg-accent/[0.03] text-center transition-all hover:border-accent hover:bg-accent/10">
+          <div class="w-20 h-20 rounded-full bg-gradient-to-br from-accent-dark to-accent flex items-center justify-center mb-5 shadow-[0_0_40px_rgba(168,85,247,0.3)]">
+            <span class="material-icons-round text-4xl text-white">cloud_upload</span>
+          </div>
+          <h2 class="text-xl font-semibold mb-2">Glissez & déposez vos fichiers audio</h2>
+          <p class="text-sky-400 text-sm mb-5">MP3, WAV, OGG, FLAC, AAC, M4A</p>
+          <button id="btn-browse" class="btn-primary">
+            <span class="material-icons-round">folder_open</span>
+            Parcourir les fichiers
+          </button>
+        </div>
+      </div>
+
+      <!-- Editor view (hidden initially) -->
+      <div id="editor-view" style="display: none;" class="max-w-4xl mx-auto">
+        <!-- Active track name -->
+        <div id="track-info" class="text-center mb-4">
+          <span id="track-name" class="inline-block px-4 py-1.5 bg-bg-card border border-accent-dark rounded-full text-sm font-medium text-accent-glow"></span>
+        </div>
+
+        <!-- Waveform display -->
+        <div id="waveform-container" class="glass-panel p-5 mb-6">
+          <div id="waveform" class="min-h-[100px]"></div>
+          <div id="time-display" class="flex justify-between items-center mt-2.5 text-sm text-sky-300 tabular-nums">
+            <span id="current-time">0:00</span>
+            <div id="waveform-controls" class="flex gap-1">
+              <button id="btn-zoom-in" class="bg-bg-hover border border-accent/15 rounded-md text-sky-300 cursor-pointer p-1 flex transition-colors hover:bg-accent-dark hover:text-white hover:border-accent" title="Zoom +">
+                <span class="material-icons-round text-lg">zoom_in</span>
+              </button>
+              <button id="btn-zoom-out" class="bg-bg-hover border border-accent/15 rounded-md text-sky-300 cursor-pointer p-1 flex transition-colors hover:bg-accent-dark hover:text-white hover:border-accent" title="Zoom -">
+                <span class="material-icons-round text-lg">zoom_out</span>
+              </button>
+            </div>
+            <span id="total-time">0:00</span>
+          </div>
+        </div>
+
+        <!-- Presets -->
+        <div id="presets-section" class="text-center mb-6">
+          <span class="block text-sm text-sky-400 font-medium mb-2.5">Presets</span>
+          <div id="presets-row" class="flex gap-2 justify-center flex-wrap">
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="slowed-reverb">Slowed+Reverb</button>
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="nightcore">Nightcore</button>
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="daycore">Daycore</button>
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="lofi">Lo-Fi</button>
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="vaporwave">Vaporwave</button>
+            <button class="preset-btn px-4 py-1.5 rounded-full border border-accent-dark bg-transparent text-accent-glow text-sm font-medium transition-all hover:bg-accent-dark hover:text-white [&.active]:bg-accent [&.active]:text-white [&.active]:border-accent [&.active]:shadow-[0_0_12px_rgba(168,85,247,0.3)]" data-preset="reset">Reset</button>
+          </div>
+        </div>
+
+        <!-- Controls -->
+        <div id="controls-section" class="flex flex-col gap-4 max-w-2xl mx-auto mb-6">
+          <!-- Speed -->
+          <div class="glass-panel p-4 flex items-start gap-3.5 transition-colors hover:border-accent/40">
+            <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-icons-round text-xl text-accent-glow">speed</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center mb-2.5">
+                <span class="text-sm font-medium flex items-center gap-2">Speed (<span id="speed-value">1.0</span>x)</span>
+                <div class="flex items-center gap-2">
+                  <button class="bg-transparent border-none text-sky-400 cursor-pointer p-0.5 flex transition-colors hover:text-accent-glow" data-action="speed-reset" title="Réinitialiser">
+                    <span class="material-icons-round text-lg">refresh</span>
+                  </button>
+                </div>
+              </div>
+              <input type="range" id="speed-slider" class="custom-slider" min="0.3" max="2.0" step="0.05" value="1.0">
+            </div>
+          </div>
+
+          <!-- Reverb -->
+          <div class="glass-panel p-4 flex items-start gap-3.5 transition-colors hover:border-accent/40">
+            <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-icons-round text-xl text-accent-glow">waves</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center mb-2.5">
+                <span class="text-sm font-medium flex items-center gap-2">Reverb (<span id="reverb-value">0</span>%)</span>
+                <div class="flex items-center gap-2">
+                  <button class="bg-transparent border-none text-sky-400 cursor-pointer p-0.5 flex transition-colors hover:text-accent-glow" data-action="reverb-reset" title="Réinitialiser">
+                    <span class="material-icons-round text-lg">refresh</span>
+                  </button>
+                </div>
+              </div>
+              <input type="range" id="reverb-slider" class="custom-slider" min="0" max="100" step="1" value="0">
+            </div>
+          </div>
+
+          <!-- Bass Boost -->
+          <div class="glass-panel p-4 flex items-start gap-3.5 transition-colors hover:border-accent/40">
+            <div class="w-9 h-9 rounded-lg bg-accent/10 flex items-center justify-center shrink-0 mt-0.5">
+              <span class="material-icons-round text-xl text-accent-glow">graphic_eq</span>
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center mb-2.5">
+                <span class="text-sm font-medium flex items-center gap-2">Bass Boost (<span id="bass-value">0</span>%)
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-gradient-to-br from-green-400 to-green-500 text-green-950 tracking-wide">FREE</span>
+                </span>
+                <div class="flex items-center gap-2">
+                  <button class="bg-transparent border-none text-sky-400 cursor-pointer p-0.5 flex transition-colors hover:text-accent-glow" data-action="bass-reset" title="Réinitialiser">
+                    <span class="material-icons-round text-lg">refresh</span>
+                  </button>
+                </div>
+              </div>
+              <input type="range" id="bass-slider" class="custom-slider" min="0" max="100" step="1" value="0">
+            </div>
+          </div>
+        </div>
+
+        <!-- Download section -->
+        <div id="download-section" class="text-center relative flex justify-center">
+          <button id="btn-download" class="btn-primary">
+            <span class="material-icons-round">download</span>
+            Télécharger
+          </button>
+          <div id="download-format-dropdown" class="absolute top-[calc(100%+6px)] left-1/2 -translate-x-1/2 bg-bg-card border border-accent/40 rounded-lg overflow-hidden shadow-[0_4px_24px_rgba(0,0,0,0.4)] z-50 min-w-[140px]" style="display:none;">
+            <button class="format-option flex items-center gap-2 px-4 py-2.5 w-full bg-transparent border-none text-sky-100 font-sans text-sm cursor-pointer transition-colors hover:bg-bg-hover hover:text-accent-glow" data-format="mp3">
+              <span class="material-icons-round">audio_file</span> MP3
+            </button>
+            <button class="format-option flex items-center gap-2 px-4 py-2.5 w-full bg-transparent border-none text-sky-100 font-sans text-sm cursor-pointer transition-colors hover:bg-bg-hover hover:text-accent-glow" data-format="wav">
+              <span class="material-icons-round">audio_file</span> WAV
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom player bar -->
+  <div id="player-bar" class="h-16 bg-bg-secondary border-t border-accent/15 flex items-center justify-between px-5 gap-5" style="display: none;">
+    <div id="player-track-info" class="flex-1 min-w-0">
+      <span id="player-track-name" class="text-sm font-medium text-sky-300 truncate block">—</span>
+    </div>
+    <div id="player-controls" class="flex items-center gap-1">
+      <button id="btn-prev" class="w-10 h-10 rounded-full border-none bg-transparent text-sky-300 cursor-pointer flex items-center justify-center transition-colors hover:text-sky-100 hover:bg-bg-hover" title="Précédent">
+        <span class="material-icons-round">skip_previous</span>
+      </button>
+      <button id="btn-play" class="w-12 h-12 rounded-full border-none bg-accent text-white cursor-pointer flex items-center justify-center transition-transform hover:bg-accent-glow hover:scale-105" title="Lecture">
+        <span class="material-icons-round" id="play-icon">play_arrow</span>
+      </button>
+      <button id="btn-next" class="w-10 h-10 rounded-full border-none bg-transparent text-sky-300 cursor-pointer flex items-center justify-center transition-colors hover:text-sky-100 hover:bg-bg-hover" title="Suivant">
+        <span class="material-icons-round">skip_next</span>
+      </button>
+      <button id="btn-loop" class="w-10 h-10 rounded-full border-none bg-transparent text-sky-300 cursor-pointer flex items-center justify-center transition-colors hover:text-sky-100 hover:bg-bg-hover [&.active]:text-accent-glow" title="Boucle">
+        <span class="material-icons-round" id="loop-icon">repeat</span>
+      </button>
+    </div>
+    <div id="player-volume" class="flex items-center gap-2">
+      <button id="btn-volume" class="w-10 h-10 rounded-full border-none bg-transparent text-sky-300 cursor-pointer flex items-center justify-center transition-colors hover:text-sky-100 hover:bg-bg-hover" title="Volume">
+        <span class="material-icons-round" id="volume-icon">volume_up</span>
+      </button>
+      <input type="range" id="volume-slider" class="w-[100px] h-1 bg-accent/20 rounded-full appearance-none outline-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-accent-glow [&::-webkit-slider-thumb]:cursor-pointer" min="0" max="1" step="0.01" value="1">
+    </div>
+  </div>
+
+  <!-- Processing overlay -->
+  <div id="processing-overlay" class="fixed inset-0 bg-[#0a0a14]/85 flex items-center justify-center z-[1000] backdrop-blur-sm" style="display: none;">
+    <div class="text-center">
+      <div class="w-12 h-12 border-4 border-accent/15 border-t-accent rounded-full animate-spin-custom mx-auto mb-4"></div>
+      <p id="processing-text" class="text-sky-100">Traitement en cours...</p>
+      <div class="w-[240px] h-1.5 bg-bg-card rounded-full mt-3 overflow-hidden">
+        <div id="processing-progress" class="h-full bg-gradient-to-r from-accent-dark to-accent-glow rounded-full w-0 transition-[width] duration-300"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="../node_modules/wavesurfer.js/dist/wavesurfer.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
