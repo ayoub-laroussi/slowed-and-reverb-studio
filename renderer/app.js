@@ -157,12 +157,24 @@ const engine = {
 
 // ========== INIT ==========
 document.addEventListener('DOMContentLoaded', () => {
+  setupWindowControls();
   setupDragDrop(); setupButtons(); setupSliders(); setupPresets();
   setupDownload(); setupPlayerControls();
   loadStateFromDisk();
 });
 
+function setupWindowControls() {
+  if (window.electronAPI) {
+    document.getElementById('btn-minimize').addEventListener('click', () => window.electronAPI.minimizeWindow());
+    document.getElementById('btn-maximize').addEventListener('click', () => window.electronAPI.maximizeWindow());
+    document.getElementById('btn-close').addEventListener('click', () => window.electronAPI.closeWindow());
+  } else {
+    document.getElementById('titlebar-controls').style.display = 'none';
+  }
+}
+
 async function loadStateFromDisk() {
+  if (!window.electronAPI) return;
   try {
     const saved = localStorage.getItem('savedFiles');
     if (!saved) return;
@@ -217,14 +229,28 @@ function setupButtons() {
   document.getElementById('btn-browse').addEventListener('click', openFiles);
   document.getElementById('btn-add-files').addEventListener('click', openFiles);
   document.getElementById('btn-clear-files').addEventListener('click', clearFiles);
+  
+  const webFileInput = document.getElementById('web-file-input');
+  if (webFileInput) {
+    webFileInput.addEventListener('change', async (e) => {
+      for (const file of Array.from(e.target.files)) {
+        addFileToList({ name: file.name, buffer: await file.arrayBuffer() });
+      }
+      e.target.value = '';
+    });
+  }
 }
 
 async function openFiles() {
-  const result = await window.electronAPI.openFileDialog();
-  if (!result) return;
-  for (const f of result) {
-    const bytes = Uint8Array.from(atob(f.buffer), c => c.charCodeAt(0));
-    addFileToList({ name: f.name, buffer: bytes.buffer });
+  if (window.electronAPI) {
+    const result = await window.electronAPI.openFileDialog();
+    if (!result) return;
+    for (const f of result) {
+      const bytes = Uint8Array.from(atob(f.buffer), c => c.charCodeAt(0));
+      addFileToList({ name: f.name, buffer: bytes.buffer });
+    }
+  } else {
+    document.getElementById('web-file-input').click();
   }
 }
 
@@ -500,16 +526,37 @@ async function exportAudio(format) {
     const baseName = state.files[state.activeIndex].name.replace(/\.[^.]+$/, '');
     const suffix = `${state.settings.speed}x_rev${state.settings.reverb}`;
     const ext = format === 'wav' ? 'wav' : 'wav';
-    const filePath = await window.electronAPI.saveFileDialog({ defaultName: `${baseName}_${suffix}.${ext}`, format: ext });
-    if (filePath) await window.electronAPI.writeFile({ filePath, buffer: Array.from(new Uint8Array(wavBuf)) });
+    const filename = `${baseName}_${suffix}.${ext}`;
+    if (window.electronAPI) {
+      const filePath = await window.electronAPI.saveFileDialog({ defaultName: filename, format: ext });
+      if (filePath) await window.electronAPI.writeFile({ filePath, buffer: Array.from(new Uint8Array(wavBuf)) });
+    } else {
+      const blob = new Blob([wavBuf], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   } catch(err) { console.error('Export error:', err); }
   hideProcessing();
 }
 
 async function exportAll() {
   if (state.files.length === 0) return;
-  const folder = await window.electronAPI.saveBatchDialog();
-  if (!folder) return;
+  
+  let folder = null;
+  if (window.electronAPI) {
+    folder = await window.electronAPI.saveBatchDialog();
+    if (!folder) return;
+  } else {
+    const confirmed = confirm("Voulez-vous télécharger les " + state.files.length + " fichiers ? Votre navigateur pourrait vous demander d'autoriser les téléchargements multiples.");
+    if (!confirmed) return;
+  }
+
   showProcessing('Export...');
   for (let i = 0; i < state.files.length; i++) {
     document.getElementById('processing-text').textContent = `Export ${i+1}/${state.files.length}...`;
@@ -522,7 +569,20 @@ async function exportAll() {
     const rendered = await renderOffline(buf, s);
     const wavBuf = audioBufferToWav(rendered);
     const baseName = file.name.replace(/\.[^.]+$/, '');
-    await window.electronAPI.writeFile({ filePath: `${folder}\\${baseName}_slowed.wav`, buffer: Array.from(new Uint8Array(wavBuf)) });
+    
+    if (window.electronAPI) {
+      await window.electronAPI.writeFile({ filePath: `${folder}\\${baseName}_slowed.wav`, buffer: Array.from(new Uint8Array(wavBuf)) });
+    } else {
+      const blob = new Blob([wavBuf], { type: 'audio/wav' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${baseName}_slowed.wav`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   }
   hideProcessing();
 }

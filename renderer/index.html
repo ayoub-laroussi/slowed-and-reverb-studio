@@ -18,13 +18,13 @@
       <span id="app-title" class="text-xs font-semibold text-sky-300 tracking-wide">Slowed & Reverb Studio</span>
     </div>
     <div id="titlebar-controls" class="flex gap-0.5 no-drag-region">
-      <button id="btn-minimize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors" onclick="window.electronAPI.minimizeWindow()">
+      <button id="btn-minimize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors">
         <span class="material-icons-round text-base">remove</span>
       </button>
-      <button id="btn-maximize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors" onclick="window.electronAPI.maximizeWindow()">
+      <button id="btn-maximize" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-bg-hover hover:text-sky-100 transition-colors">
         <span class="material-icons-round text-base">crop_square</span>
       </button>
-      <button id="btn-close" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-rose-600 hover:text-white transition-colors" onclick="window.electronAPI.closeWindow()">
+      <button id="btn-close" class="w-9 h-7 border-none bg-transparent text-sky-300 flex items-center justify-center rounded hover:bg-rose-600 hover:text-white transition-colors">
         <span class="material-icons-round text-base">close</span>
       </button>
     </div>
@@ -66,6 +66,7 @@
             <span class="material-icons-round">folder_open</span>
             Parcourir les fichiers
           </button>
+          <input type="file" id="web-file-input" accept="audio/*" multiple style="display:none;" />
         </div>
       </div>
 
